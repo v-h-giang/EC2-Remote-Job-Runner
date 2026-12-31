@@ -1,4 +1,4 @@
-# EC2 Remote Job Runner v0.3.3
+# EC2 Remote Job Runner v0.3.6
 
 **English** · [Tiếng Việt](README.vi.md)
 
@@ -28,7 +28,20 @@ Run prebuilt applications on Windows or Linux EC2. Results are saved to S3 and t
 
 ## Install the prebuilt app
 
-Extract the ZIP and add the folder containing `ec2-run.exe` (Windows) or `ec2-run` (Linux) to `PATH`.
+On Windows, extract the ZIP and run the local installer from the extracted folder:
+
+```powershell
+.\ec2-run.exe --install
+```
+
+On Linux, extract the TAR.GZ archive and run the executable (its execute permission is preserved):
+
+```bash
+tar -xzf EC2-Remote-Job-Runner-v0.3.6-linux-x64.tar.gz
+./ec2-run --install
+```
+
+Use `install` instead of `--install` if preferred. It copies the native binary into the current user’s command directory, registers PATH without administrator/root access, and preserves AWS configuration. Reopen the terminal. On Linux, use APT to upgrade an installed Debian package. You can still add the extracted folder to PATH manually.
 On Debian-compatible Linux, the `.deb` package installs `ec2-run` into `PATH`.
 The prebuilt app does not need a local Python installation.
 
@@ -42,6 +55,7 @@ For a private source installation, see [BUILD.md](BUILD.md). Python 3.11+ is req
 
 ```text
 ec2-run --help
+ec2-run install --help
 ec2-run help
 ec2-run setup --help
 ec2-run submit --help
@@ -90,7 +104,7 @@ Open `job.toml` and check:
 | `job.source` | the source folder (default: `./app`). |
 | `execution.command` | change it if your executable has a different filename. |
 | `hardware` | choose CPU, RAM and disk requirements. |
-| `aws.market` | the template selects `on-demand`; omitted means `spot`. |
+| `aws.market` | the template selects `spot`; omitted also means `spot`. Set `on-demand` explicitly if needed. |
 | `output.include` | specify the files to retain. |
 | `budget.max_compute_usd` | maximum estimated compute cost. |
 | `checkpoint.enabled` | enable periodic output backup if needed. |
@@ -153,7 +167,7 @@ Use `--run-id` only to select a different run. Deletion waits for confirmation t
 
 ## Costs and safety
 
-- Template: On-Demand, at least 2 vCPUs and 8 GiB RAM, 40 GiB disk, a six-hour app timeout, and a USD 2 compute estimate limit. Actual costs and available capacity vary; always run plan.
+- Template: Spot, at least 2 vCPUs and 8 GiB RAM, 40 GiB disk, a six-hour app timeout, and a USD 2 compute estimate limit. Actual costs and available capacity vary; always run plan.
 - **The budget is not a hard billing cap.** Bootstrap, teardown, EBS, IP, S3, requests, logs and data transfer may add costs.
 - Spot can be interrupted. Checkpoints save selected files, not live process memory; automatic resume is not supported.
 - The watchdog removes per-run resources after completion or a deadline. S3 results remain until downloaded or explicitly deleted; shared setup resources remain; verify cleanup when needed.

@@ -1,4 +1,4 @@
-# EC2 Remote Job Runner v0.3.3
+# EC2 Remote Job Runner v0.3.6
 
 [English](README.md) · **Tiếng Việt**
 
@@ -28,7 +28,20 @@ Chạy ứng dụng đã build sẵn trên EC2 Windows hoặc Linux. Kết quả
 
 ## Cài đặt bản đã đóng gói
 
-Giải nén ZIP và thêm thư mục chứa `ec2-run.exe` (Windows) hoặc `ec2-run` (Linux) vào `PATH`.
+Trên Windows, giải nén ZIP và chạy lệnh cài đặt local tại thư mục vừa giải nén:
+
+```powershell
+.\ec2-run.exe --install
+```
+
+Trên Linux, giải nén TAR.GZ và chạy executable (quyền thực thi được giữ nguyên):
+
+```bash
+tar -xzf EC2-Remote-Job-Runner-v0.3.6-linux-x64.tar.gz
+./ec2-run --install
+```
+
+Có thể dùng `install` thay cho `--install`. Lệnh sao chép executable vào thư mục command của người dùng, đăng ký PATH không cần quyền Administrator/root và giữ nguyên cấu hình AWS. Mở lại terminal. Trên Linux, dùng APT để nâng cấp bản cài từ DEB. Vẫn có thể thêm thư mục giải nén vào PATH thủ công.
 Trên Linux tương thích Debian, gói `.deb` cài `ec2-run` vào `PATH`.
 Bản đã đóng gói không yêu cầu cài Python trên máy cá nhân.
 
@@ -42,6 +55,7 @@ Nếu cài từ mã nguồn riêng, xem [BUILD.md](BUILD.md). Cách cài này c�
 
 ```text
 ec2-run --help
+ec2-run install --help
 ec2-run help
 ec2-run setup --help
 ec2-run submit --help
@@ -90,7 +104,7 @@ Mở `job.toml` và kiểm tra:
 | `job.source` | thư mục gửi lên EC2 (mặc định `./app`). |
 | `execution.command` | sửa nếu tên file thực thi khác mặc định. |
 | `hardware` | chọn CPU, RAM và dung lượng ổ đĩa. |
-| `aws.market` | mẫu có `on-demand`; nếu bỏ dòng này thì dùng `spot`. |
+| `aws.market` | mẫu mặc định là `spot`; nếu bỏ dòng này vẫn dùng `spot`. Đặt `on-demand` nếu cần. |
 | `output.include` | chỉ định các file cần lấy về. |
 | `budget.max_compute_usd` | giới hạn chi phí compute ước tính. |
 | `checkpoint.enabled` | bật sao lưu output định kỳ nếu cần. |
@@ -153,7 +167,7 @@ Chỉ cần `--run-id` khi muốn chọn lần chạy khác. Ứng dụng chỉ 
 
 ## Chi phí và an toàn
 
-- Mẫu TOML: On-Demand, tối thiểu 2 vCPU và 8 GiB RAM, disk 40 GiB, app chạy tối đa 6 giờ, giới hạn compute ước tính 2 USD. Giá và tài nguyên thực tế có thể khác; luôn chạy plan trước.
+- Mẫu TOML: Spot, tối thiểu 2 vCPU và 8 GiB RAM, disk 40 GiB, app chạy tối đa 6 giờ, giới hạn compute ước tính 2 USD. Giá và tài nguyên thực tế có thể khác; luôn chạy plan trước.
 - **Budget không phải giới hạn hóa đơn tuyệt đối.** Bootstrap, thu hồi tài nguyên, EBS, IP, S3, API, log và truyền dữ liệu có thể phát sinh thêm phí.
 - Spot có thể bị thu hồi. Checkpoint lưu các file đã chọn, không lưu bộ nhớ của app đang chạy; chưa hỗ trợ tự resume.
 - Watchdog thu hồi tài nguyên từng job khi kết thúc hoặc quá deadline. S3 giữ kết quả đến khi tải về hoặc chủ động xóa; tài nguyên setup dùng chung vẫn tồn tại; kiểm tra cleanup khi cần.

@@ -1,4 +1,4 @@
-EC2 Remote Job Runner v0.3.3
+EC2 Remote Job Runner v0.3.6
 
 Run prebuilt applications on Windows or Linux EC2. Results are saved to S3 and the EC2 instance is terminated automatically. No compiler, Docker, SSH, or continuously open local terminal is required.
 
@@ -10,7 +10,7 @@ Prerequisites
 
 Install the prebuilt app
 
-Extract the ZIP and add the folder containing ec2-run.exe (Windows) or ec2-run (Linux) to PATH.
+On Windows, extract the ZIP and run .\ec2-run.exe --install. On Linux, run tar -xzf EC2-Remote-Job-Runner-v0.3.6-linux-x64.tar.gz followed by ./ec2-run --install (execute permission is preserved). You can also use the install subcommand. Reopen the terminal: the command is now available in the user PATH. No administrator/root access is required; AWS configuration is preserved. You may also add the extracted folder to PATH manually.
 On Debian-compatible Linux, the .deb package installs ec2-run into PATH.
 The prebuilt app does not need a local Python installation.
 
@@ -21,6 +21,7 @@ For a private source installation, see BUILD.md. Python 3.11+ is required for th
 Command-line help:
 
 ec2-run --help
+ec2-run install --help
 ec2-run help
 ec2-run setup --help
 ec2-run submit --help
@@ -56,7 +57,7 @@ Open job.toml and check:
 - job.source: the source folder (default: ./app).
 - execution.command: change it if your executable has a different filename.
 - hardware: choose CPU, RAM and disk requirements.
-- aws.market: the template selects on-demand; omitted means spot.
+- aws.market: the template selects spot; omitted also means spot. Set on-demand explicitly if needed.
 - output.include: specify the files to retain.
 - budget.max_compute_usd: maximum estimated compute cost.
 - checkpoint.enabled: enable periodic output backup if needed.
@@ -104,7 +105,7 @@ Use --run-id only to select a different run. Deletion waits for confirmation tha
 
 Costs and safety
 
-- Template: On-Demand, at least 2 vCPUs and 8 GiB RAM, 40 GiB disk, a six-hour app timeout, and a USD 2 compute estimate limit. Actual costs and available capacity vary; always run plan.
+- Template: Spot, at least 2 vCPUs and 8 GiB RAM, 40 GiB disk, a six-hour app timeout, and a USD 2 compute estimate limit. Actual costs and available capacity vary; always run plan.
 - The budget is not a hard billing cap. Bootstrap, teardown, EBS, IP, S3, requests, logs and data transfer may add costs.
 - Spot can be interrupted. Checkpoints save selected files, not live process memory; automatic resume is not supported.
 - The watchdog removes per-run resources after completion or a deadline. S3 results remain until downloaded or explicitly deleted; shared setup resources remain; verify cleanup when needed.
@@ -118,7 +119,7 @@ License
 Proprietary freeware. Free for personal and commercial use. See LICENSE.
 
 
-EC2 Remote Job Runner v0.3.3
+EC2 Remote Job Runner v0.3.6
 
 Chạy ứng dụng đã build sẵn trên EC2 Windows hoặc Linux. Kết quả được lưu lên S3 và EC2 tự động bị xóa sau khi chạy xong. Không cần trình biên dịch, Docker, SSH hay giữ terminal local luôn mở.
 
@@ -130,7 +131,7 @@ Chạy ứng dụng đã build sẵn trên EC2 Windows hoặc Linux. Kết quả
 
 Cài đặt bản đã đóng gói
 
-Giải nén ZIP và thêm thư mục chứa ec2-run.exe (Windows) hoặc ec2-run (Linux) vào PATH.
+Trên Windows, giải nén ZIP và chạy .\ec2-run.exe --install. Trên Linux, chạy tar -xzf EC2-Remote-Job-Runner-v0.3.6-linux-x64.tar.gz rồi ./ec2-run --install (giữ nguyên quyền thực thi). Có thể dùng lệnh con install. Mở lại terminal để dùng command qua PATH của người dùng. Không cần quyền Administrator/root; giữ nguyên cấu hình AWS. Vẫn có thể thêm thư mục giải nén vào PATH thủ công.
 Trên Linux tương thích Debian, gói .deb cài ec2-run vào PATH.
 Bản đã đóng gói không yêu cầu cài Python trên máy cá nhân.
 
@@ -141,6 +142,7 @@ Nếu cài từ mã nguồn riêng, xem BUILD.md. Cách cài này cần Python 3
 Trợ giúp dòng lệnh:
 
 ec2-run --help
+ec2-run install --help
 ec2-run help
 ec2-run setup --help
 ec2-run submit --help
@@ -176,7 +178,7 @@ Mở job.toml và kiểm tra:
 - job.source: thư mục gửi lên EC2 (mặc định ./app).
 - execution.command: sửa nếu tên file thực thi khác mặc định.
 - hardware: chọn CPU, RAM và dung lượng ổ đĩa.
-- aws.market: mẫu có on-demand; nếu bỏ dòng này thì dùng spot.
+- aws.market: mẫu mặc định là spot; nếu bỏ dòng này vẫn dùng spot. Đặt on-demand nếu cần.
 - output.include: chỉ định các file cần lấy về.
 - budget.max_compute_usd: giới hạn chi phí compute ước tính.
 - checkpoint.enabled: bật sao lưu output định kỳ nếu cần.
@@ -224,7 +226,7 @@ Chỉ cần --run-id khi muốn chọn lần chạy khác. Ứng dụng chỉ ch
 
 Chi phí và an toàn
 
-- Mẫu TOML: On-Demand, tối thiểu 2 vCPU và 8 GiB RAM, disk 40 GiB, app chạy tối đa 6 giờ, giới hạn compute ước tính 2 USD. Giá và tài nguyên thực tế có thể khác; luôn chạy plan trước.
+- Mẫu TOML: Spot, tối thiểu 2 vCPU và 8 GiB RAM, disk 40 GiB, app chạy tối đa 6 giờ, giới hạn compute ước tính 2 USD. Giá và tài nguyên thực tế có thể khác; luôn chạy plan trước.
 - Budget không phải giới hạn hóa đơn tuyệt đối. Bootstrap, thu hồi tài nguyên, EBS, IP, S3, API, log và truyền dữ liệu có thể phát sinh thêm phí.
 - Spot có thể bị thu hồi. Checkpoint lưu các file đã chọn, không lưu bộ nhớ của app đang chạy; chưa hỗ trợ tự resume.
 - Watchdog thu hồi tài nguyên từng job khi kết thúc hoặc quá deadline. S3 giữ kết quả đến khi tải về hoặc chủ động xóa; tài nguyên setup dùng chung vẫn tồn tại; kiểm tra cleanup khi cần.
