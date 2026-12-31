@@ -1,0 +1,238 @@
+EC2 Remote Job Runner v0.3.3
+
+Run prebuilt applications on Windows or Linux EC2. Results are saved to S3 and the EC2 instance is terminated automatically. No compiler, Docker, SSH, or continuously open local terminal is required.
+
+Prerequisites
+
+- AWS CLI v2 installed.
+- An AWS account with the required IAM permissions.
+- A configured and authenticated AWS CLI profile.
+
+Install the prebuilt app
+
+Extract the ZIP and add the folder containing ec2-run.exe (Windows) or ec2-run (Linux) to PATH.
+On Debian-compatible Linux, the .deb package installs ec2-run into PATH.
+The prebuilt app does not need a local Python installation.
+
+ec2-run --version
+
+For a private source installation, see BUILD.md. Python 3.11+ is required for that installation.
+
+Command-line help:
+
+ec2-run --help
+ec2-run help
+ec2-run setup --help
+ec2-run submit --help
+ec2-run guide
+
+AWS setup
+
+Replace my-aws-profile with your actual profile name.
+
+ec2-run setup --profile my-aws-profile --region ap-northeast-1
+
+Setup creates shared AWS resources, but does not launch EC2. A Lambda probe, API calls and storage may incur small charges. There is no recurring watchdog while idle.
+
+Upgrading from v0.2.x or v0.3.x? Reinstall the CLI only; no AWS setup is required. From v0.1.0, rerun setup with the same profile, region and stack after all jobs and cleanup finish.
+
+Prepare a job
+
+For a Windows EC2 job:
+
+ec2-run init --os windows
+
+Create the app folder.
+
+For a Linux EC2 job, use ec2-run init --os linux instead.
+
+Place your executable (main.exe on Windows, main on Linux), any required libraries, and input files in app. The app folder is relative to job.toml. The executable must be compatible with the target OS and architecture.
+
+If omitted, job.source now defaults to ./app and aws.market defaults to spot. Set source explicitly if you previously used the TOML folder.
+
+Open job.toml and check:
+
+- job.name: my-job by default; use a different name for each distinct job.
+- job.source: the source folder (default: ./app).
+- execution.command: change it if your executable has a different filename.
+- hardware: choose CPU, RAM and disk requirements.
+- aws.market: the template selects on-demand; omitted means spot.
+- output.include: specify the files to retain.
+- budget.max_compute_usd: maximum estimated compute cost.
+- checkpoint.enabled: enable periodic output backup if needed.
+
+Example output selection:
+
+[output]
+include = ["result_*", "*.log"]
+exclude = ["*.exe", "*.dll"]
+changed_only = false
+delete_after_download = true
+
+Edit the existing output section, rather than adding another one. These patterns match files at the app root; use **/result_* for recursive matching. Checkpoints use the same output filters. The default OpenMP setting is commented out.
+
+Run and download
+
+ec2-run plan job.toml
+ec2-run submit job.toml
+
+Plan checks the configuration and estimates cost without launching an EC2 instance. Submit incurs AWS charges. Wait for SUBMITTED before closing the terminal or shutting down your PC.
+
+Use the name in job.toml:
+
+ec2-run list
+ec2-run history my-job
+ec2-run status my-job
+ec2-run get-result my-job
+ec2-run get-checkpoint my-job
+ec2-run logs my-job
+ec2-run cleanup
+
+Get-result downloads the newest retained final result for the named job. Failed or timed-out jobs may have partial results; a warning is displayed. Run ID is optional. Results are saved in results/NAME/RUN_ID/result/output/.
+
+Cancel a running job with ec2-run cancel my-job. It terminates EC2 and may lose unsaved output. Cleanup only audits resources; it does not bulk-delete them.
+
+If no files match the final output filters, check the logs. A previously saved checkpoint remains available for that run.
+
+The final archive is deleted from S3 after checksum verification and successful local extraction by default. Set output.delete_after_download = false before submission, or add --keep-s3 to get-result, to retain it. Checkpoints and small metadata remain.
+
+To delete the newest run and its retained data, use:
+
+ec2-run delete-result my-job --yes
+
+Use --run-id only to select a different run. Deletion waits for confirmation that the instance, its volumes, the input files and the watchdog have been cleaned up.
+
+Costs and safety
+
+- Template: On-Demand, at least 2 vCPUs and 8 GiB RAM, 40 GiB disk, a six-hour app timeout, and a USD 2 compute estimate limit. Actual costs and available capacity vary; always run plan.
+- The budget is not a hard billing cap. Bootstrap, teardown, EBS, IP, S3, requests, logs and data transfer may add costs.
+- Spot can be interrupted. Checkpoints save selected files, not live process memory; automatic resume is not supported.
+- The watchdog removes per-run resources after completion or a deadline. S3 results remain until downloaded or explicitly deleted; shared setup resources remain; verify cleanup when needed.
+- Run only trusted executables. The shared EC2 IAM role can access other job prefixes in the same bucket. Never put credentials or secrets in the source folder or job.toml.
+- Offline tests pass; live AWS and Windows execution have not been verified. Run a short smoke test first.
+
+AWS EC2 pricing (https://aws.amazon.com/ec2/pricing/on-demand/) - S3 pricing (https://aws.amazon.com/s3/pricing/)
+
+License
+
+Proprietary freeware. Free for personal and commercial use. See LICENSE.
+
+
+EC2 Remote Job Runner v0.3.3
+
+Chạy ứng dụng đã build sẵn trên EC2 Windows hoặc Linux. Kết quả được lưu lên S3 và EC2 tự động bị xóa sau khi chạy xong. Không cần trình biên dịch, Docker, SSH hay giữ terminal local luôn mở.
+
+Điều kiện cần thiết
+
+- Đã cài AWS CLI v2.
+- Có tài khoản AWS với quyền IAM cần thiết.
+- Có AWS CLI profile đã cấu hình và xác thực.
+
+Cài đặt bản đã đóng gói
+
+Giải nén ZIP và thêm thư mục chứa ec2-run.exe (Windows) hoặc ec2-run (Linux) vào PATH.
+Trên Linux tương thích Debian, gói .deb cài ec2-run vào PATH.
+Bản đã đóng gói không yêu cầu cài Python trên máy cá nhân.
+
+ec2-run --version
+
+Nếu cài từ mã nguồn riêng, xem BUILD.md. Cách cài này cần Python 3.11 trở lên.
+
+Trợ giúp dòng lệnh:
+
+ec2-run --help
+ec2-run help
+ec2-run setup --help
+ec2-run submit --help
+ec2-run guide
+
+Setup AWS
+
+Thay my-aws-profile bằng tên profile thực tế.
+
+ec2-run setup --profile my-aws-profile --region ap-northeast-1
+
+Setup tạo tài nguyên AWS dùng chung, không khởi động EC2. Có thể phát sinh phí nhỏ từ Lambda chạy thử, API và lưu trữ. Không có watchdog định kỳ khi không chạy job.
+
+Nếu đã setup v0.2.x hoặc v0.3.x, chỉ cần cài lại CLI, không cần setup lại AWS. Nếu nâng cấp từ v0.1.0, chạy lại setup với đúng profile, region và stack cũ sau khi tất cả job và cleanup hoàn tất.
+
+Chuẩn bị job
+
+Để chạy trên EC2 Windows:
+
+ec2-run init --os windows
+
+Tạo thư mục app.
+
+Để chạy trên EC2 Linux, dùng ec2-run init --os linux thay thế.
+
+Bỏ file thực thi (main.exe trên Windows, main trên Linux), thư viện cần thiết và dữ liệu input vào thư mục app. Đường dẫn app tính từ job.toml. File thực thi phải tương thích với hệ điều hành và kiến trúc CPU đã chọn.
+
+Nếu không khai báo, job.source mặc định là ./app và aws.market mặc định là spot. Nếu muốn gửi cả thư mục chứa TOML, hãy đặt source rõ ràng.
+
+Mở job.toml và kiểm tra:
+
+- job.name: mặc định my-job; đổi tên để phân biệt các job.
+- job.source: thư mục gửi lên EC2 (mặc định ./app).
+- execution.command: sửa nếu tên file thực thi khác mặc định.
+- hardware: chọn CPU, RAM và dung lượng ổ đĩa.
+- aws.market: mẫu có on-demand; nếu bỏ dòng này thì dùng spot.
+- output.include: chỉ định các file cần lấy về.
+- budget.max_compute_usd: giới hạn chi phí compute ước tính.
+- checkpoint.enabled: bật sao lưu output định kỳ nếu cần.
+
+Ví dụ chọn file output:
+
+[output]
+include = ["result_*", "*.log"]
+exclude = ["*.exe", "*.dll"]
+changed_only = false
+delete_after_download = true
+
+Sửa phần output có sẵn, không thêm một phần output thứ hai. Các pattern trên lấy file ở thư mục gốc app; dùng **/result_* nếu muốn tìm cả thư mục con. Checkpoint dùng chung bộ lọc output. Thông số OpenMP mặc định đã được comment.
+
+Chạy và lấy kết quả
+
+ec2-run plan job.toml
+ec2-run submit job.toml
+
+Plan kiểm tra cấu hình và ước tính chi phí, không tạo EC2. Submit phát sinh chi phí AWS. Chờ thông báo SUBMITTED rồi mới tắt terminal hoặc máy tính.
+
+Dùng đúng tên job trong job.toml:
+
+ec2-run list
+ec2-run history my-job
+ec2-run status my-job
+ec2-run get-result my-job
+ec2-run get-checkpoint my-job
+ec2-run logs my-job
+ec2-run cleanup
+
+Get-result lấy kết quả cuối mới nhất còn lưu theo tên job. Nếu job thất bại hoặc hết giờ, kết quả có thể chưa hoàn chỉnh và app sẽ cảnh báo. Không bắt buộc dùng run ID. Kết quả được lưu tại results/NAME/RUN_ID/result/output/.
+
+Dừng job bằng ec2-run cancel my-job. Lệnh này xóa EC2 ngay và có thể mất output chưa lưu. Cleanup chỉ kiểm tra tài nguyên, không xóa hàng loạt.
+
+Nếu không có file nào khớp bộ lọc output khi kết thúc, hãy kiểm tra log. Bạn vẫn có thể lấy lại checkpoint đã lưu của lần chạy đó.
+
+Mặc định, file kết quả cuối trên S3 tự xóa sau khi tải về, kiểm tra SHA-256 và giải nén thành công. Đặt output.delete_after_download = false trước khi submit hoặc thêm --keep-s3 vào get-result để giữ file. Checkpoint và metadata nhỏ vẫn còn.
+
+Muốn xóa dữ liệu của lần chạy mới nhất:
+
+ec2-run delete-result my-job --yes
+
+Chỉ cần --run-id khi muốn chọn lần chạy khác. Ứng dụng chỉ cho xóa sau khi xác nhận đã dọn xong EC2, ổ đĩa EBS, file đầu vào và watchdog.
+
+Chi phí và an toàn
+
+- Mẫu TOML: On-Demand, tối thiểu 2 vCPU và 8 GiB RAM, disk 40 GiB, app chạy tối đa 6 giờ, giới hạn compute ước tính 2 USD. Giá và tài nguyên thực tế có thể khác; luôn chạy plan trước.
+- Budget không phải giới hạn hóa đơn tuyệt đối. Bootstrap, thu hồi tài nguyên, EBS, IP, S3, API, log và truyền dữ liệu có thể phát sinh thêm phí.
+- Spot có thể bị thu hồi. Checkpoint lưu các file đã chọn, không lưu bộ nhớ của app đang chạy; chưa hỗ trợ tự resume.
+- Watchdog thu hồi tài nguyên từng job khi kết thúc hoặc quá deadline. S3 giữ kết quả đến khi tải về hoặc chủ động xóa; tài nguyên setup dùng chung vẫn tồn tại; kiểm tra cleanup khi cần.
+- Chỉ chạy ứng dụng đáng tin cậy. IAM Role dùng chung của EC2 có thể truy cập vùng dữ liệu của các job khác trong cùng bucket. Không đặt thông tin xác thực trong source hoặc job.toml.
+- Đã kiểm thử offline, chưa xác minh chạy EC2 thật và Windows. Nên chạy thử ngắn trước.
+
+Giá AWS EC2 (https://aws.amazon.com/ec2/pricing/on-demand/) - Giá S3 (https://aws.amazon.com/s3/pricing/)
+
+Giấy phép
+
+Proprietary Freeware, miễn phí sử dụng cá nhân và thương mại. Xem LICENSE.
