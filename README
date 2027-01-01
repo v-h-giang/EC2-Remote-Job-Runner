@@ -1,4 +1,4 @@
-EC2 Remote Job Runner v0.3.6
+EC2 Remote Job Runner v0.3.8
 
 Run prebuilt applications on Windows or Linux EC2. Results are saved to S3 and the EC2 instance is terminated automatically. No compiler, Docker, SSH, or continuously open local terminal is required.
 
@@ -10,7 +10,7 @@ Prerequisites
 
 Install the prebuilt app
 
-On Windows, extract the ZIP and run .\ec2-run.exe --install. On Linux, run tar -xzf EC2-Remote-Job-Runner-v0.3.6-linux-x64.tar.gz followed by ./ec2-run --install (execute permission is preserved). You can also use the install subcommand. Reopen the terminal: the command is now available in the user PATH. No administrator/root access is required; AWS configuration is preserved. You may also add the extracted folder to PATH manually.
+On Windows, extract the ZIP and run .\ec2-run.exe --install. On Linux, run tar -xzf EC2-Remote-Job-Runner-v0.3.8-linux-x64.tar.gz followed by ./ec2-run --install (execute permission is preserved). You can also use the install subcommand. Reopen the terminal: the command is now available in the user PATH. No administrator/root access is required; AWS configuration is preserved. You may also add the extracted folder to PATH manually.
 On Debian-compatible Linux, the .deb package installs ec2-run into PATH.
 The prebuilt app does not need a local Python installation.
 
@@ -36,6 +36,15 @@ ec2-run setup --profile my-aws-profile --region ap-northeast-1
 Setup creates shared AWS resources, but does not launch EC2. A Lambda probe, API calls and storage may incur small charges. There is no recurring watchdog while idle.
 
 Upgrading from v0.2.x or v0.3.x? Reinstall the CLI only; no AWS setup is required. From v0.1.0, rerun setup with the same profile, region and stack after all jobs and cleanup finish.
+
+If the Runner S3 bucket was manually deleted, rerun the same setup command after all jobs and cleanup finish. Setup verifies the missing bucket, cleans up the recognised idle Runner stack (IAM roles, instance profile, security group, Lambda, log group and permissions), and recreates it using the same stack name. Expired Runner watchdogs can be retired during this recovery. Existing accessible buckets are preserved; deleted S3 data cannot be restored. Access-denied or ambiguous errors stop recovery. Do not run setup and submit concurrently. Do not manually delete unrelated AWS resources.
+
+First setup creates a unique CloudFormation stack for this local configuration. Existing configs retain their stack. Repeat setup reuses the saved stack, AWS account, region, profile and IAM identity. For multiple bindings on one OS account, set EC2_RUNNER_CONFIG to a new file and keep it set for subsequent commands.
+Shared stack (opt-in): one administrator runs:
+ec2-run setup --profile admin-profile --region us-east-1 --stack team-benchmark
+Other machines join the same name or full stack ARN in the same AWS account and region:
+ec2-run setup --profile member-profile --region us-east-1 --stack team-benchmark --join
+Join only reads AWS resources; repeated setup for a joined client refreshes the connection. Only the administrator should manage/repair; use --stack NAME --manage to explicitly adopt an existing stack when the local binding was lost. Do not run management setup and submit concurrently. Shared jobs and results remain accessible according to IAM permissions. Separate stacks do not impose IAM access restrictions; AWS account billing and quotas are shared.
 
 Prepare a job
 
@@ -119,7 +128,7 @@ License
 Proprietary freeware. Free for personal and commercial use. See LICENSE.
 
 
-EC2 Remote Job Runner v0.3.6
+EC2 Remote Job Runner v0.3.8
 
 Chạy ứng dụng đã build sẵn trên EC2 Windows hoặc Linux. Kết quả được lưu lên S3 và EC2 tự động bị xóa sau khi chạy xong. Không cần trình biên dịch, Docker, SSH hay giữ terminal local luôn mở.
 
@@ -131,7 +140,7 @@ Chạy ứng dụng đã build sẵn trên EC2 Windows hoặc Linux. Kết quả
 
 Cài đặt bản đã đóng gói
 
-Trên Windows, giải nén ZIP và chạy .\ec2-run.exe --install. Trên Linux, chạy tar -xzf EC2-Remote-Job-Runner-v0.3.6-linux-x64.tar.gz rồi ./ec2-run --install (giữ nguyên quyền thực thi). Có thể dùng lệnh con install. Mở lại terminal để dùng command qua PATH của người dùng. Không cần quyền Administrator/root; giữ nguyên cấu hình AWS. Vẫn có thể thêm thư mục giải nén vào PATH thủ công.
+Trên Windows, giải nén ZIP và chạy .\ec2-run.exe --install. Trên Linux, chạy tar -xzf EC2-Remote-Job-Runner-v0.3.8-linux-x64.tar.gz rồi ./ec2-run --install (giữ nguyên quyền thực thi). Có thể dùng lệnh con install. Mở lại terminal để dùng command qua PATH của người dùng. Không cần quyền Administrator/root; giữ nguyên cấu hình AWS. Vẫn có thể thêm thư mục giải nén vào PATH thủ công.
 Trên Linux tương thích Debian, gói .deb cài ec2-run vào PATH.
 Bản đã đóng gói không yêu cầu cài Python trên máy cá nhân.
 
@@ -157,6 +166,15 @@ ec2-run setup --profile my-aws-profile --region ap-northeast-1
 Setup tạo tài nguyên AWS dùng chung, không khởi động EC2. Có thể phát sinh phí nhỏ từ Lambda chạy thử, API và lưu trữ. Không có watchdog định kỳ khi không chạy job.
 
 Nếu đã setup v0.2.x hoặc v0.3.x, chỉ cần cài lại CLI, không cần setup lại AWS. Nếu nâng cấp từ v0.1.0, chạy lại setup với đúng profile, region và stack cũ sau khi tất cả job và cleanup hoàn tất.
+
+Nếu đã xóa thủ công S3 bucket của Runner, hãy chạy lại lệnh setup với đúng profile, region và stack sau khi toàn bộ job và cleanup hoàn tất. Setup xác nhận bucket đã mất, dọn stack Runner cũ được nhận diện khi không còn job (IAM role, instance profile, security group, Lambda, log group và các quyền liên quan), rồi tạo lại với cùng tên stack. Watchdog Runner hết hạn có thể được dọn trong quá trình này. Bucket còn truy cập được sẽ được giữ nguyên; dữ liệu S3 đã xóa không thể phục hồi. Lỗi quyền hoặc trạng thái không rõ sẽ dừng khôi phục. Không chạy setup và submit đồng thời. Không xóa thủ công tài nguyên AWS không liên quan.
+
+Setup lần đầu tạo CloudFormation Stack duy nhất cho cấu hình local này. Cấu hình cũ giữ nguyên stack; setup lại dùng đúng stack, account, region, profile và định danh IAM đã lưu. Để tạo nhiều cấu hình trên cùng user hệ điều hành, đặt EC2_RUNNER_CONFIG sang file mới và giữ biến này khi chạy các command.
+Dùng chung stack (tùy chọn): một người quản trị chạy:
+ec2-run setup --profile admin-profile --region us-east-1 --stack team-benchmark
+Máy khác kết nối đúng tên hoặc Stack ARN trong cùng AWS Account/Region:
+ec2-run setup --profile member-profile --region us-east-1 --stack team-benchmark --join
+Join chỉ đọc tài nguyên AWS; setup lại trên máy đã join chỉ làm mới kết nối. Chỉ người quản trị nên setup/repair; dùng --stack NAME --manage để chủ động nhận quản lý stack khi mất cấu hình local. Không chạy setup quản trị và submit đồng thời. Job và kết quả được chia sẻ tùy quyền IAM. Stack riêng không tự hạn chế quyền IAM; quota và hóa đơn AWS Account vẫn chung.
 
 Chuẩn bị job
 

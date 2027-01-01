@@ -1,4 +1,4 @@
-# EC2 Remote Job Runner v0.3.6
+# EC2 Remote Job Runner v0.3.8
 
 **English** · [Tiếng Việt](README.vi.md)
 
@@ -37,7 +37,7 @@ On Windows, extract the ZIP and run the local installer from the extracted folde
 On Linux, extract the TAR.GZ archive and run the executable (its execute permission is preserved):
 
 ```bash
-tar -xzf EC2-Remote-Job-Runner-v0.3.6-linux-x64.tar.gz
+tar -xzf EC2-Remote-Job-Runner-v0.3.8-linux-x64.tar.gz
 ./ec2-run --install
 ```
 
@@ -76,6 +76,46 @@ ec2-run setup --profile my-aws-profile --region ap-northeast-1
 > Setup creates shared AWS resources, but does not launch EC2. A Lambda probe, API calls and storage may incur small charges. There is no recurring watchdog while idle.
 
 Upgrading from v0.2.x or v0.3.x? Reinstall the CLI only; no AWS setup is required. From v0.1.0, rerun setup with the same profile, region and stack after all jobs and cleanup finish.
+
+If the Runner S3 bucket was manually deleted, rerun the same setup command after all jobs and cleanup finish. Setup verifies the missing bucket, cleans up the recognised idle Runner stack (IAM roles, instance profile, security group, Lambda, log group and permissions), and recreates it using the same stack name. Expired Runner watchdogs can be retired during this recovery. Existing accessible buckets are preserved; deleted S3 data cannot be restored. Access-denied or ambiguous errors stop recovery. Do not run setup and submit concurrently. Do not manually delete unrelated AWS resources.
+
+### Isolated setup (default)
+
+The first setup for a fresh local configuration generates a unique stack name, such as `ec2-remote-job-runner-0123456789abcdef0123`. CloudFormation allocates unique physical names for the bucket and other resources. The stack name, account, region, AWS profile and stable IAM principal are stored locally; repeat setup or recovery reuses that binding rather than creating another stack.
+
+Existing configurations retain their previous stack name when upgrading. A separate OS user or machine with no configuration creates a separate stack by default, even when using the same AWS account. To use multiple independent bindings on one OS user, set `EC2_RUNNER_CONFIG` to a different file before running setup (and keep it set when running other commands).
+
+**PowerShell:**
+
+```powershell
+$env:EC2_RUNNER_CONFIG = "$HOME/.ec2-runner/team-a.json"
+ec2-run setup --profile my-aws-profile --region us-east-1
+```
+
+**Linux:**
+
+```bash
+export EC2_RUNNER_CONFIG="$HOME/.ec2-runner/team-a.json"
+ec2-run setup --profile my-aws-profile --region us-east-1
+```
+
+### Shared stack (opt-in)
+
+One administrator creates the agreed stack:
+
+```text
+ec2-run setup --profile admin-profile --region us-east-1 --stack team-benchmark
+```
+
+On another machine, use an authorised profile in the same AWS account and region and join that exact stack:
+
+```text
+ec2-run setup --profile member-profile --region us-east-1 --stack team-benchmark --join
+```
+
+For stronger matching, pass the administrator's full CloudFormation stack ARN instead of its name with `--join`. Join is read-only on AWS: it never creates, updates or deletes resources, even if jobs are running. Joined clients rerun setup to refresh the connection; only the administrator should run management setup or recovery. An administrator who lost the local binding can explicitly adopt an existing stack with `--stack NAME --manage`.
+
+Do not run management setup or recovery concurrently with submit. Shared clients can see and manage the same jobs according to IAM permissions; use distinct job names or explicit run IDs to avoid selecting another user's latest result. Separate stacks isolate Runner resources but do not enforce IAM access boundaries: AWS administrators must restrict IAM permissions as appropriate. EC2 quotas and AWS account billing remain shared.
 
 <a name="section-prepare-job"></a>
 

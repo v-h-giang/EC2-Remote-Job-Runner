@@ -1,4 +1,4 @@
-# EC2 Remote Job Runner v0.3.6
+# EC2 Remote Job Runner v0.3.8
 
 [English](README.md) · **Tiếng Việt**
 
@@ -37,7 +37,7 @@ Trên Windows, giải nén ZIP và chạy lệnh cài đặt local tại thư m�
 Trên Linux, giải nén TAR.GZ và chạy executable (quyền thực thi được giữ nguyên):
 
 ```bash
-tar -xzf EC2-Remote-Job-Runner-v0.3.6-linux-x64.tar.gz
+tar -xzf EC2-Remote-Job-Runner-v0.3.8-linux-x64.tar.gz
 ./ec2-run --install
 ```
 
@@ -76,6 +76,46 @@ ec2-run setup --profile my-aws-profile --region ap-northeast-1
 > Setup tạo tài nguyên AWS dùng chung, không khởi động EC2. Có thể phát sinh phí nhỏ từ Lambda chạy thử, API và lưu trữ. Không có watchdog định kỳ khi không chạy job.
 
 Nếu đã setup v0.2.x hoặc v0.3.x, chỉ cần cài lại CLI, không cần setup lại AWS. Nếu nâng cấp từ v0.1.0, chạy lại setup với đúng profile, region và stack cũ sau khi tất cả job và cleanup hoàn tất.
+
+Nếu đã xóa thủ công S3 bucket của Runner, hãy chạy lại lệnh setup với đúng profile, region và stack sau khi toàn bộ job và cleanup hoàn tất. Setup xác nhận bucket đã mất, dọn stack Runner cũ được nhận diện khi không còn job (IAM role, instance profile, security group, Lambda, log group và các quyền liên quan), rồi tạo lại với cùng tên stack. Watchdog Runner hết hạn có thể được dọn trong quá trình này. Bucket còn truy cập được sẽ được giữ nguyên; dữ liệu S3 đã xóa không thể phục hồi. Lỗi quyền hoặc trạng thái không rõ sẽ dừng khôi phục. Không chạy setup và submit đồng thời. Không xóa thủ công tài nguyên AWS không liên quan.
+
+### Setup riêng (mặc định)
+
+Lần setup đầu tiên của một cấu hình local mới sinh tên stack duy nhất, ví dụ `ec2-remote-job-runner-0123456789abcdef0123`. CloudFormation tự cấp tên vật lý duy nhất cho bucket và các tài nguyên khác. Tên stack, account, region, AWS profile và định danh IAM ổn định được lưu local; mỗi lần setup hoặc khôi phục sẽ dùng lại cấu hình này thay vì tạo stack khác.
+
+Cấu hình hiện có giữ nguyên tên stack cũ khi nâng cấp. Người dùng hệ điều hành hoặc máy khác chưa có cấu hình sẽ tạo stack riêng mặc định, ngay cả khi dùng cùng AWS Account. Để dùng nhiều cấu hình độc lập trên cùng một user hệ điều hành, đặt `EC2_RUNNER_CONFIG` sang file khác trước khi setup (và giữ biến này khi chạy các command khác).
+
+**PowerShell:**
+
+```powershell
+$env:EC2_RUNNER_CONFIG = "$HOME/.ec2-runner/team-a.json"
+ec2-run setup --profile my-aws-profile --region us-east-1
+```
+
+**Linux:**
+
+```bash
+export EC2_RUNNER_CONFIG="$HOME/.ec2-runner/team-a.json"
+ec2-run setup --profile my-aws-profile --region us-east-1
+```
+
+### Setup dùng chung (tùy chọn)
+
+Một người quản trị tạo stack đã thống nhất:
+
+```text
+ec2-run setup --profile admin-profile --region us-east-1 --stack team-benchmark
+```
+
+Trên máy khác, sử dụng profile được cấp quyền trong cùng AWS Account, Region và kết nối đúng stack đó:
+
+```text
+ec2-run setup --profile member-profile --region us-east-1 --stack team-benchmark --join
+```
+
+Để đối chiếu chính xác hơn, truyền CloudFormation Stack ARN đầy đủ của người quản trị thay cho tên stack khi dùng `--join`. Join chỉ đọc AWS: không tạo, cập nhật hoặc xóa tài nguyên, kể cả khi có job đang chạy. Máy đã join chạy lại setup để làm mới kết nối; chỉ người quản trị mới nên setup hoặc repair hạ tầng. Người quản trị bị mất cấu hình local có thể chủ động nhận quản lý stack bằng `--stack NAME --manage`.
+
+Không chạy setup quản trị hoặc repair đồng thời với submit. Các máy dùng chung có thể xem và quản lý cùng job tùy quyền IAM; nên đặt tên job khác nhau hoặc chỉ định run ID để tránh lấy nhầm kết quả mới nhất của người khác. Stack riêng phân chia tài nguyên Runner nhưng không tự giới hạn quyền IAM: người quản trị AWS vẫn cần giới hạn quyền phù hợp. Quota EC2 và hóa đơn chung của AWS Account không được tách riêng.
 
 <a name="section-prepare-job"></a>
 
